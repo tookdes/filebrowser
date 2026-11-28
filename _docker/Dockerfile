@@ -1,5 +1,5 @@
 FROM gtstef/ffmpeg:9.0.1-decode AS ffmpeg
-FROM golang:alpine AS base
+FROM golang:1.27.4-alpine AS base
 ARG VERSION
 ARG REVISION
 WORKDIR /app
