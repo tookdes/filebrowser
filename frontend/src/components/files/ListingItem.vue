@@ -72,7 +72,7 @@
       <i class="material-symbols pinned-indicator">push_pin</i>
     </div>
     <div
-      v-if="triageEnabled"
+      v-if="triageEnabled && triageInView"
       class="triage-controls"
       :class="{ 'triage-controls--list': isListMode }"
     >
@@ -172,7 +172,7 @@
       <i class="material-symbols pinned-indicator">push_pin</i>
     </div>
     <div
-      v-if="triageEnabled"
+      v-if="triageEnabled && triageInView"
       class="triage-controls"
       :class="{ 'triage-controls--list': isListMode }"
     >
@@ -197,6 +197,7 @@
 </template>
 
 <script>
+import { watchTriageViewport } from "./triage-viewport";
 import { globalVars } from "@/utils/constants";
 import downloadFiles from "@/utils/download";
 import { getHumanReadableFilesize } from "@/utils/filesizes";
@@ -221,6 +222,8 @@ export default {
   data() {
     return {
       isThumbnailInView: false,
+      triageInView: false,
+      stopTriageObservation: null,
       touches: 0,
       touchStartX: 0,
       touchStartY: 0,
@@ -430,7 +433,11 @@ export default {
       return mode === 'list' || mode === 'compact';
     },
   },
+  watch: {
+    triageEnabled() { this.updateTriageObservation(); },
+  },
   mounted() {
+    this.updateTriageObservation();
     // Note: dragend listener moved to parent ListingView for better performance
     if (!this.hasPreview) return;
 
@@ -447,6 +454,7 @@ export default {
     });
   },
   beforeUnmount() {
+    this.stopTriageObservation?.();
     // Clean up observer
     if (this.observer) {
       this.observer.disconnect();
@@ -455,6 +463,16 @@ export default {
     // Note: dragend listener removed - handled by parent ListingView
   },
   methods: {
+    updateTriageObservation() {
+      this.stopTriageObservation?.();
+      this.stopTriageObservation = null;
+      this.triageInView = false;
+      if (this.triageEnabled && this.$el instanceof Element) {
+        this.stopTriageObservation = watchTriageViewport(this.$el, (visible) => {
+          this.triageInView = visible;
+        });
+      }
+    },
     /** @param {MouseEvent} event */
     downloadFile(event) {
       event.preventDefault();
