@@ -736,13 +736,14 @@ export default {
       this.isLongPress = false;
     },
     openContextForSafari(event) {
+      if (event.target?.closest?.('.triage-controls')) return;
       this.cancelContext(); // Clear any previous timeouts
       this.isLongPress = false; // Reset state
       this.isSwipe = false; // Reset swipe detection
 
-      const touch = event.touches[0];
-      this.touchStartX = touch.clientX;
-      this.touchStartY = touch.clientY;
+      const point = event.touches?.[0] || event;
+      this.touchStartX = point.clientX;
+      this.touchStartY = point.clientY;
 
       // Start the long press detection
       this.contextTimeout = setTimeout(() => {

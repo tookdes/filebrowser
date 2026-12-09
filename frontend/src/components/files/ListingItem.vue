@@ -75,9 +75,6 @@
       v-if="triageEnabled"
       class="triage-controls"
       :class="{ 'triage-controls--list': isListMode }"
-      @click.stop.prevent
-      @touchstart.stop
-      @mousedown.stop
     >
       <button
         type="button"
@@ -85,7 +82,7 @@
         :class="{ active: triageStatus === 'keep' }"
         :aria-label="$t('triage.keep')"
         :title="$t('triage.keep')"
-        @click.stop.prevent="emitTriage('keep')"
+        data-triage-action="keep"
       ><i class="material-symbols">check_circle</i></button>
       <button
         type="button"
@@ -93,7 +90,7 @@
         :class="{ active: triageStatus === 'reject' }"
         :aria-label="$t('triage.reject')"
         :title="$t('triage.reject')"
-        @click.stop.prevent="emitTriage('reject')"
+        data-triage-action="reject"
       ><i class="material-symbols">close</i></button>
     </div>
 
@@ -178,9 +175,6 @@
       v-if="triageEnabled"
       class="triage-controls"
       :class="{ 'triage-controls--list': isListMode }"
-      @click.stop.prevent
-      @touchstart.stop
-      @mousedown.stop
     >
       <button
         type="button"
@@ -188,7 +182,7 @@
         :class="{ active: triageStatus === 'keep' }"
         :aria-label="$t('triage.keep')"
         :title="$t('triage.keep')"
-        @click.stop.prevent="emitTriage('keep')"
+        data-triage-action="keep"
       ><i class="material-symbols">check_circle</i></button>
       <button
         type="button"
@@ -196,7 +190,7 @@
         :class="{ active: triageStatus === 'reject' }"
         :aria-label="$t('triage.reject')"
         :title="$t('triage.reject')"
-        @click.stop.prevent="emitTriage('reject')"
+        data-triage-action="reject"
       ><i class="material-symbols">close</i></button>
     </div>
   </div>
@@ -461,9 +455,6 @@ export default {
     // Note: dragend listener removed - handled by parent ListingView
   },
   methods: {
-    emitTriage(status) {
-      this.$emit('triage', status);
-    },
     /** @param {MouseEvent} event */
     downloadFile(event) {
       event.preventDefault();
@@ -751,6 +742,7 @@ export default {
     },
     /** @param {TouchEvent} event */
     addSelected(event) {
+      if (event.target?.closest?.('.triage-controls')) return;
       if (!state.isSafari) {
         return;
       }
@@ -782,6 +774,14 @@ export default {
     },
     /** @param {MouseEvent} event */
     click(event) {
+      const controls = event.target?.closest?.('.triage-controls');
+      if (controls) {
+        event.stopPropagation();
+        event.preventDefault();
+        const action = event.target.closest('[data-triage-action]')?.dataset.triageAction;
+        if (action && this.triageEnabled) this.$emit('triage', action);
+        return;
+      }
       if (event.button === 0) {
         // Left-click
         event.preventDefault();
